@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Financial Coach | Personalized SIP & SWP Planning</title>
+    
+    <!-- Third-party Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <!-- Fonts and Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;6.00;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/phosphor-icons/1.4.2/css/icons.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #0d1117;
+            --bg-light: #161b22;
+            --border-color: #30363d;
+            --primary-accent: #58a6ff;
+            --secondary-accent: #e362ff;
+            --text-primary: #c9d1d9;
+            --text-secondary: #8b949e;
+            --success: #56d364;
+            --danger: #f85149;
+            --font-family: 'Poppins', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        /* --- Q&A Wizard Styles --- */
+        #qa-wizard {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(13, 17, 23, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            padding: 1rem;
+        }
+
+        .qa-container {
+            max-width: 700px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .qa-question {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+
+        .qa-options {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .qa-option {
+            background-color: var(--bg-light);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1rem;
+        }
+
+        .qa-option:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-accent);
+            box-shadow: 0 5px 20px rgba(88, 166, 255, 0.1);
+        }
+
+        /* --- Main Dashboard Styles --- */
+        #dashboard {
+            display: none; /* Initially hidden */
+            max-width: 1600px;
+            margin: auto;
+            padding: 2rem;
+            opacity: 0;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, var(--primary-accent), var(--secondary-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        #persona-display {
+            background-color: var(--bg-light);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            border: 1px solid var(--border-color);
+            margin-top: 1rem;
+            display: inline-block;
+        }
+
+        #persona-title { font-weight: 600; font-size: 1.2rem; }
+        #persona-desc { color: var(--text-secondary); }
+
+        .planners {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            align-items: flex-start;
+        }
+
+        .card {
+            background-color: var(--bg-light);
+            border-radius: 15px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .input-group.full-width { grid-column: 1 / -1; }
+
+        .input-group label {
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .input-group input[type="number"], .input-group input[type="range"] {
+            width: 100%;
+        }
+
+        .input-group input[type="number"] {
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .allocation-sliders {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .slider-label span:last-child {
+            font-weight: 600;
+            color: var(--primary-accent);
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+        
+        .summary-card {
+            background-color: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .summary-card h4 {
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            font-weight: 400;
+            font-size: 0.9rem;
+        }
+        
+        .summary-card p {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .table-container {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 0.75rem;
+            text-align: right;
+            white-space: nowrap;
+        }
+        
+        thead th {
+            background-color: var(--bg-dark);
+            position: sticky;
+            top: 0;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        
+        tbody tr:nth-child(even) {
+            background-color: #1c222b;
+        }
+
+        button {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            background: linear-gradient(90deg, var(--primary-accent), var(--secondary-accent));
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            background-size: 200%;
+        }
+
+        button:hover {
+            background-position: right;
+            box-shadow: 0 5px 20px rgba(88, 166, 255, 0.2);
+        }
+        
+        /* --- Responsiveness --- */
+        @media (max-width: 900px) {
+            .planners { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            body { font-size: 14px; }
+            #dashboard { padding: 1rem; }
+            .qa-question { font-size: 1.5rem; }
+            .input-grid { grid-template-columns: 1fr; }
+            .allocation-sliders { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================= -->
+    <!--  Q&A Onboarding Wizard  -->
+    <!-- ======================= -->
+    <div id="qa-wizard">
+        <div class="qa-container">
+            <h2 class="qa-question" id="qa-question-text"></h2>
+            <div class="qa-options" id="qa-options-container"></div>
+        </div>
+    </div>
+
+    <!-- ======================= -->
+    <!--   Main Dashboard        -->
+    <!-- ======================= -->
+    <main id="dashboard">
+        <header>
+            <h1>Your AI-Powered Financial Dashboard</h1>
+            <div id="persona-display">
+                <h3 id="persona-title"></h3>
+                <p id="persona-desc"></p>
+            </div>
+        </header>
+
+        <div class="planners">
+            <!-- SIP Planner Card -->
+            <section class="card">
+                <h2><i class="ph-rocket-launch"></i> SIP Growth Planner</h2>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="sip-amount">Monthly Investment</label>
+                        <input type="number" id="sip-amount" value="50000" class="live-update">
+                    </div>
+                    <div class="input-group">
+                        <label for="sip-duration">Investment Duration (Yrs)</label>
+                        <input type="number" id="sip-duration" value="20" class="live-update">
+                    </div>
+                    <div class="input-group full-width">
+                        <label for="sip-stepup">Annual Investment Step-up (%)</label>
+                        <input type="range" id="sip-stepup" value="10" min="0" max="25" class="live-update">
+                        <div class="slider-label"><span>0%</span><span id="sip-stepup-val">10%</span><span>25%</span></div>
+                    </div>
+                </div>
+                
+                <div class="input-group full-width">
+                    <label>Asset Allocation & Expected Annual Returns (%)</label>
+                    <div class="allocation-sliders">
+                        <div class="slider-container">
+                            <div class="slider-label"><span>Large Cap</span><span id="large-cap-val"></span></div>
+                            <input type="range" id="large-cap-slider" min="0" max="100" class="live-update allocation-slider">
+                            <input type="number" id="large-cap-return" class="live-update" title="Expected Return for Large Cap">
+                        </div>
+                        <div class="slider-container">
+                             <div class="slider-label"><span>Mid Cap</span><span id="mid-cap-val"></span></div>
+                            <input type="range" id="mid-cap-slider" min="0" max="100" class="live-update allocation-slider">
+                             <input type="number" id="mid-cap-return" class="live-update" title="Expected Return for Mid Cap">
+                        </div>
+                        <div class="slider-container">
+                           <div class="slider-label"><span>Small Cap</span><span id="small-cap-val"></span></div>
+                            <input type="range" id="small-cap-slider" min="0" max="100" class="live-update allocation-slider">
+                            <input type="number" id="small-cap-return" class="live-update" title="Expected Return for Small Cap">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="summary-cards">
+                    <div class="summary-card"><h4>Total Invested</h4><p id="sip-invested">₹0</p></div>
+                    <div class="summary-card"><h4>Wealth Gained</h4><p id="sip-gained">₹0</p></div>
+                    <div class="summary-card"><h4>Final Corpus</h4><p id="sip-corpus" style="color:var(--success)"></p></div>
+                </div>
+                <canvas id="sipChart"></canvas>
+                <button id="use-for-swp">Plan Retirement with this Corpus</button>
+            </section>
+
+            <!-- SWP Planner Card -->
+            <section class="card">
+                <h2><i class="ph-beach-ball"></i> SWP Retirement Planner</h2>
+                <div class="input-grid">
+                    <div class="input-group full-width">
+                        <label for="swp-corpus">Initial Corpus</label>
+                        <input type="number" id="swp-corpus" value="20000000" class="live-update">
+                    </div>
+                     <div class="input-group">
+                        <label for="swp-withdrawal">Monthly Withdrawal</label>
+                        <input type="number" id="swp-withdrawal" value="100000" class="live-update">
+                    </div>
+                    <div class="input-group">
+                        <label for="swp-duration">Duration (Yrs)</label>
+                        <input type="number" id="swp-duration" value="30" class="live-update">
+                    </div>
+                     <div class="input-group full-width">
+                        <label for="swp-return">Portfolio Return (%)</label>
+                        <input type="range" id="swp-return" value="8" min="3" max="15" class="live-update">
+                         <div class="slider-label"><span>3%</span><span id="swp-return-val">8%</span><span>15%</span></div>
+                    </div>
+                    <div class="input-group full-width">
+                        <label for="swp-stepup">Annual Withdrawal Step-up (Inflation %)</label>
+                         <input type="range" id="swp-stepup" value="6" min="0" max="10" class="live-update">
+                          <div class="slider-label"><span>0%</span><span id="swp-stepup-val">6%</span><span>10%</span></div>
+                    </div>
+                </div>
+                
+                 <div class="summary-cards">
+                    <div class="summary-card"><h4>Total Withdrawn</h4><p id="swp-withdrawn">₹0</p></div>
+                    <div class="summary-card"><h4>Final Balance</h4><p id="swp-balance"></p></div>
+                </div>
+                <canvas id="swpChart"></canvas>
+                <div class="table-container">
+                    <table id="swp-table"></table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // --- STATE & CONFIGURATION ---
+    let riskScore = 0;
+    let currentQuestionIndex = 0;
+    let sipChartInstance, swpChartInstance;
+
+    const questions = [
+        {
+            text: "What is your primary financial goal for investing?",
+            options: [
+                { text: "Aggressive wealth creation", score: 3 },
+                { text: "Steady growth for retirement", score: 1 },
+                { text: "Capital preservation with modest returns", score: -2 }
+            ]
+        },
+        {
+            text: "How would you react to a 20% drop in your portfolio's value?",
+            options: [
+                { text: "See it as a buying opportunity", score: 3 },
+                { text: "Feel concerned but hold steady", score: 0 },
+                { text: "Consider selling to prevent further loss", score: -3 }
+            ]
+        },
+        {
+            text: "What's your investment time horizon?",
+            options: [
+                { text: "More than 10 years", score: 2 },
+                { text: "5 to 10 years", score: 0 },
+                { text: "Less than 5 years", score: -2 }
+            ]
+        }
+    ];
+
+    const personas = {
+        trailblazer: {
+            title: "The Trailblazer (Aggressive)",
+            desc: "You have a high-risk tolerance and aim for maximum growth.",
+            config: {
+                alloc: { large: 20, mid: 40, small: 40 },
+                returns: { large: 12, mid: 16, small: 20 },
+                stepUp: 15
+            }
+        },
+        builder: {
+            title: "The Steady Builder (Balanced)",
+            desc: "You seek balanced growth with moderate risk.",
+            config: {
+                alloc: { large: 40, mid: 40, small: 20 },
+                returns: { large: 12, mid: 15, small: 18 },
+                stepUp: 10
+            }
+        },
+        guardian: {
+            title: "The Cautious Guardian (Conservative)",
+            desc: "You prioritize capital protection over high returns.",
+            config: {
+                alloc: { large: 70, mid: 20, small: 10 },
+                returns: { large: 11, mid: 13, small: 15 },
+                stepUp: 7
+            }
+        }
+    };
+    
+    // --- UI ELEMENT REFERENCES ---
+    const qaWizard = document.getElementById('qa-wizard');
+    const qaQuestionText = document.getElementById('qa-question-text');
+    const qaOptionsContainer = document.getElementById('qa-options-container');
+    const dashboard = document.getElementById('dashboard');
+
+    // --- HELPER FUNCTIONS ---
+    const formatCurrency = (num) => `₹${num.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+    // --- Q&A WIZARD LOGIC ---
+    function showQuestion() {
+        const question = questions[currentQuestionIndex];
+        qaQuestionText.textContent = question.text;
+        qaOptionsContainer.innerHTML = '';
+        
+        question.options.forEach(option => {
+            const button = document.createElement('div');
+            button.className = 'qa-option';
+            button.textContent = option.text;
+            button.onclick = () => selectOption(option.score);
+            qaOptionsContainer.appendChild(button);
+        });
+
+        anime({ targets: '.qa-container', opacity: [0, 1], translateY: [20, 0], duration: 500, easing: 'easeOutQuad' });
+    }
+
+    function selectOption(score) {
+        riskScore += score;
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            anime({
+                targets: '.qa-container',
+                opacity: [1, 0],
+                translateY: [0, -20],
+                duration: 300,
+                easing: 'easeInQuad',
+                complete: showQuestion
+            });
+        } else {
+            endWizard();
+        }
+    }
+
+    function endWizard() {
+        let personaKey;
+        if (riskScore > 3) personaKey = 'trailblazer';
+        else if (riskScore > -2) personaKey = 'builder';
+        else personaKey = 'guardian';
+        
+        const persona = personas[personaKey];
+        
+        // Apply persona to UI
+        document.getElementById('persona-title').textContent = persona.title;
+        document.getElementById('persona-desc').textContent = persona.desc;
+        
+        // Pre-fill SIP planner
+        const { alloc, returns, stepUp } = persona.config;
+        document.getElementById('large-cap-slider').value = alloc.large;
+        document.getElementById('mid-cap-slider').value = alloc.mid;
+        document.getElementById('small-cap-slider').value = alloc.small;
+        document.getElementById('large-cap-return').value = returns.large;
+        document.getElementById('mid-cap-return').value = returns.mid;
+        document.getElementById('small-cap-return').value = returns.small;
+        document.getElementById('sip-stepup').value = stepUp;
+
+        // Hide wizard and show dashboard
+        anime({
+            targets: qaWizard,
+            opacity: 0,
+            duration: 500,
+            easing: 'easeInOutQuad',
+            complete: () => {
+                qaWizard.style.display = 'none';
+                dashboard.style.display = 'block';
+                anime({
+                    targets: dashboard,
+                    opacity: [0, 1],
+                    duration: 800,
+                    easing: 'easeInOutQuad',
+                    begin: () => {
+                        initializePlanners();
+                        anime({ targets: '.card, .summary-card', translateY: [30, 0], opacity: [0, 1], delay: anime.stagger(100) });
+                    }
+                });
+            }
+        });
+    }
+
+    // --- FINANCIAL CALCULATORS ---
+    function calculateSIP() {
+        let monthlySip = parseFloat(document.getElementById('sip-amount').value) || 0;
+        const duration = parseInt(document.getElementById('sip-duration').value) || 0;
+        const stepUp = parseFloat(document.getElementById('sip-stepup').value) / 100;
+
+        const largeCapAlloc = parseInt(document.getElementById('large-cap-slider').value) / 100;
+        const midCapAlloc = parseInt(document.getElementById('mid-cap-slider').value) / 100;
+        const smallCapAlloc = parseInt(document.getElementById('small-cap-slider').value) / 100;
+        
+        const largeCapReturn = parseFloat(document.getElementById('large-cap-return').value) / 100;
+        const midCapReturn = parseFloat(document.getElementById('mid-cap-return').value) / 100;
+        const smallCapReturn = parseFloat(document.getElementById('small-cap-return').value) / 100;
+
+        const avgReturn = (largeCapAlloc * largeCapReturn) + (midCapAlloc * midCapReturn) + (smallCapAlloc * smallCapReturn);
+        
+        let totalInvested = 0;
+        let portfolioValue = 0;
+        const yearlyData = [];
+
+        for (let year = 1; year <= duration; year++) {
+            const annualInvestment = monthlySip * 12;
+            totalInvested += annualInvestment;
+            const interest = (portfolioValue + annualInvestment) * avgReturn; // More accurate EOY calculation
+            portfolioValue += annualInvestment + interest;
+            monthlySip *= (1 + stepUp);
+            yearlyData.push({ year, totalInvested, portfolioValue });
+        }
+        
+        return { totalInvested, portfolioValue, yearlyData };
+    }
+
+    function calculateSWP() {
+        let openingBalance = parseFloat(document.getElementById('swp-corpus').value) || 0;
+        const duration = parseInt(document.getElementById('swp-duration').value) || 0;
+        const expectedReturn = parseFloat(document.getElementById('swp-return').value) / 100;
+        let monthlyWithdrawal = parseFloat(document.getElementById('swp-withdrawal').value) || 0;
+        const withdrawalStepUp = parseFloat(document.getElementById('swp-stepup').value) / 100;
+        
+        let totalWithdrawn = 0;
+        const yearlyData = [];
+        
+        for (let year = 1; year <= duration; year++) {
+             if (openingBalance <= 0) {
+                 yearlyData.push({ year, openingBalance: 0, annualWithdrawal: 0, closingBalance: 0 });
+                 continue;
+            }
+            const annualWithdrawal = monthlyWithdrawal * 12;
+            const gainsThisYear = openingBalance * expectedReturn;
+            
+            const closingBalance = openingBalance + gainsThisYear - annualWithdrawal;
+            
+            totalWithdrawn += annualWithdrawal;
+            yearlyData.push({ year, openingBalance, annualWithdrawal, closingBalance: Math.max(0, closingBalance) });
+            
+            openingBalance = Math.max(0, closingBalance);
+            monthlyWithdrawal *= (1 + withdrawalStepUp);
+        }
+
+        return { totalWithdrawn, finalBalance: openingBalance, yearlyData };
+    }
+
+
+    // --- UI UPDATE & DRAWING LOGIC ---
+    function updateDashboard() {
+        // Update SIP
+        const sipResults = calculateSIP();
+        document.getElementById('sip-invested').textContent = formatCurrency(sipResults.totalInvested);
+        document.getElementById('sip-gained').textContent = formatCurrency(sipResults.portfolioValue - sipResults.totalInvested);
+        document.getElementById('sip-corpus').textContent = formatCurrency(sipResults.portfolioValue);
+
+        if (sipChartInstance) {
+            sipChartInstance.data.labels = sipResults.yearlyData.map(d => `Yr ${d.year}`);
+            sipChartInstance.data.datasets[0].data = sipResults.yearlyData.map(d => d.portfolioValue);
+            sipChartInstance.data.datasets[1].data = sipResults.yearlyData.map(d => d.totalInvested);
+            sipChartInstance.update('none');
+        }
+
+        // Update SWP
+        const swpResults = calculateSWP();
+        document.getElementById('swp-withdrawn').textContent = formatCurrency(swpResults.totalWithdrawn);
+        document.getElementById('swp-balance').textContent = formatCurrency(swpResults.finalBalance);
+        document.getElementById('swp-balance').style.color = swpResults.finalBalance > 0 ? 'var(--success)' : 'var(--danger)';
+
+
+        // Update SWP table
+        const swpTableBody = `
+            <thead><tr><th>Year</th><th>Opening</th><th>Withdrawal</th><th>Closing</th></tr></thead>
+            <tbody>
+                ${swpResults.yearlyData.map(d => `<tr><td>${d.year}</td><td>${formatCurrency(d.openingBalance)}</td><td>${formatCurrency(d.annualWithdrawal)}</td><td>${formatCurrency(d.closingBalance)}</td></tr>`).join('')}
+            </tbody>`;
+        document.getElementById('swp-table').innerHTML = swpTableBody;
+
+        if (swpChartInstance) {
+            swpChartInstance.data.labels = swpResults.yearlyData.map(d => `Yr ${d.year}`);
+            swpChartInstance.data.datasets[0].data = swpResults.yearlyData.map(d => d.closingBalance);
+            swpChartInstance.update('none');
+        }
+
+        // Update slider percentage displays
+        document.getElementById('sip-stepup-val').textContent = `${document.getElementById('sip-stepup').value}%`;
+        document.getElementById('swp-return-val').textContent = `${document.getElementById('swp-return').value}%`;
+        document.getElementById('swp-stepup-val').textContent = `${document.getElementById('swp-stepup').value}%`;
+        document.getElementById('large-cap-val').textContent = `${document.getElementById('large-cap-slider').value}%`;
+        document.getElementById('mid-cap-val').textContent = `${document.getElementById('mid-cap-slider').value}%`;
+        document.getElementById('small-cap-val').textContent = `${document.getElementById('small-cap-slider').value}%`;
+    }
+
+    // --- INITIALIZATION ---
+    function initializePlanners() {
+        // Event listeners for real-time updates
+        document.querySelectorAll('.live-update').forEach(el => {
+            el.addEventListener('input', updateDashboard);
+        });
+
+        // Allocation sliders logic
+        const allocationSliders = document.querySelectorAll('.allocation-slider');
+        allocationSliders.forEach(slider => {
+            slider.addEventListener('input', () => {
+                let total = Array.from(allocationSliders).reduce((acc, s) => acc + parseInt(s.value), 0);
+                if (total > 100) {
+                    let diff = total - 100;
+                    let otherSliders = Array.from(allocationSliders).filter(s => s !== slider && parseInt(s.value) > 0);
+                    let reductionPerSlider = diff / otherSliders.length;
+                    otherSliders.forEach(s => {
+                        s.value = Math.max(0, parseInt(s.value) - reductionPerSlider);
+                    });
+                }
+                updateDashboard(); // re-sync UI
+            });
+        });
+        
+        // Use for SWP Button
+        document.getElementById('use-for-swp').onclick = () => {
+            const finalCorpus = calculateSIP().portfolioValue;
+            const swpCorpusInput = document.getElementById('swp-corpus');
+            swpCorpusInput.value = Math.round(finalCorpus);
+            swpCorpusInput.dispatchEvent(new Event('input')); // Trigger update
+            swpCorpusInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            anime({ targets: swpCorpusInput, scale: [1, 1.1, 1], duration: 500 });
+        };
+
+        // Chart.js global config
+        Chart.defaults.color = 'rgba(139, 148, 158, 0.7)';
+        Chart.defaults.font.family = "'Poppins', sans-serif";
+
+        // Initialize SIP Chart
+        const sipCtx = document.getElementById('sipChart').getContext('2d');
+        sipChartInstance = new Chart(sipCtx, {
+            type: 'line',
+            data: { labels: [], datasets: [
+                { label: 'Portfolio Value', data: [], borderColor: 'var(--primary-accent)', backgroundColor: 'rgba(88, 166, 255, 0.1)', fill: true, tension: 0.4 },
+                { label: 'Total Invested', data: [], borderColor: 'var(--text-secondary)', backgroundColor: 'rgba(139, 148, 158, 0.1)', fill: true, tension: 0.4 }
+            ] },
+            options: { responsive: true, interaction: { mode: 'index', intersect: false }, scales: { y: { ticks: { callback: value => `₹${(value/100000).toFixed(0)}L` }}}}
+        });
+
+        // Initialize SWP Chart
+        const swpCtx = document.getElementById('swpChart').getContext('2d');
+        swpChartInstance = new Chart(swpCtx, {
+            type: 'bar',
+            data: { labels: [], datasets: [
+                { label: 'Corpus Balance', data: [], backgroundColor: (context) => {
+                    const chart = context.chart;
+                    const { ctx, chartArea } = chart;
+                    if (!chartArea) return null;
+                    const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+                    gradient.addColorStop(0, 'rgba(88, 166, 255, 0.3)');
+                    gradient.addColorStop(1, 'rgba(88, 166, 255, 0.9)');
+                    return gradient;
+                }}
+            ] },
+            options: { responsive: true, scales: { y: { ticks: { callback: value => `₹${(value/100000).toFixed(0)}L` }}}}
+        });
+
+        updateDashboard();
+    }
+
+    // --- START THE APP ---
+    anime({ targets: qaWizard, opacity: [0, 1], duration: 500 });
+    showQuestion();
+});
+</script>
+</body>
+</html>
